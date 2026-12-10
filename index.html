@@ -245,12 +245,11 @@
 
             <div class="relative">
               <select id="leadStatusSelect" onchange="filterLeads(this.value)" class="text-xs font-bold pl-3 pr-8 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-blue-500 appearance-none touch-target-btn cursor-pointer">
-                <option value="active" selected>🔥 対応中のみ (未停止)</option>
-                <option value="未対応（HOT）">🔥 未対応</option>
-                <option value="対応中">🎯 対応中</option>
-                <option value="先方返信あり（要対応）">📬 返信あり</option>
-                <option value="相談決定">🎉 相談決定</option>
-                <option value="対応停止">停止のみ</option>
+                <option value="active" selected>完了以外</option>
+                <option value="未対応">未対応</option>
+                <option value="処理中">処理中</option>
+                <option value="処理済み">処理済み</option>
+                <option value="完了">完了</option>
                 <option value="all">📁 すべて表示</option>
               </select>
               <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400 text-xs">▼</div>
@@ -1245,27 +1244,28 @@
       return lead.assignee_id === f;
     }
 
+    function normalizeLeadStatus(leadOrStatus) {
+      const st = (typeof leadOrStatus === 'string') ? leadOrStatus : (leadOrStatus && leadOrStatus.status);
+      if (!st) return '未対応';
+      if (st === '未対応（HOT）') return '未対応';
+      if (['対応中', '先方返信あり（要対応）', 'ラリー中', '1回目送信済', '送信済', '2回目送信済', '再送付', '対応待ち'].includes(st)) return '処理中';
+      if (st === '相談決定' || st === '対応停止' || st === '失注・停止' || st.startsWith('stop:')) return '完了';
+      return st;
+    }
+
     function getLeadStatusBadge(lead) {
-      const st = lead.status;
-      if (st === '未対応（HOT）') return '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-900">🔥 未対応</span>';
-      if (st === '対応中') return '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-900">🎯 対応中</span>';
-      if (st === '1回目送信済' || st === '送信済') return '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 border border-sky-200 dark:border-sky-900">1回目送信済</span>';
-      if (st === '2回目送信済') return '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-900">2回目送信済</span>';
-      if (st === '再送付') return '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200 dark:border-amber-900">再送付</span>';
-      if (st === '対応待ち') return '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-900">対応待ち</span>';
-      if (st === '先方返信あり（要対応）' || st === 'ラリー中') return '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">📬 返信あり</span>';
-      if (st === '相談決定') return '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200 dark:border-purple-900 font-extrabold">🎉 相談決定</span>';
-      if (st === '対応停止' || st === '失注・停止') return `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-500 border border-slate-200">停止 (${escapeHtml(lead.stop_reason || '')})</span>`;
-      return `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-600">${escapeHtml(st)}</span>`;
+      const st = normalizeLeadStatus(lead);
+      const badgeClassMap = {
+        '未対応': 'bg-slate-500 text-white',
+        '処理中': 'bg-blue-500 text-white',
+        '処理済み': 'bg-teal-600 text-white',
+        '完了': 'bg-lime-700 text-white'
+      };
+      const cls = badgeClassMap[st] || 'bg-slate-100 text-slate-600';
+      return `<span class="px-2 py-0.5 rounded text-[10px] font-bold ${cls}">${escapeHtml(st)}</span>`;
     }
 
     function getLeadPhaseBadge(lead) {
-      if (lead.status === '先方返信あり（要対応）' || lead.status === 'ラリー中') {
-        return '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">💬 ラリー中</span>';
-      }
-      if (lead.status === '相談決定') {
-        return '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">相談中</span>';
-      }
       return '';
     }
 
@@ -1276,12 +1276,19 @@
       const filtered = allLeads.filter(l => {
         if (!matchesLeadAssigneeFilter(l)) return false;
         if (currentFilterStatus === 'active') {
-          return l.status !== '対応停止' && l.status !== '失注・停止';
+          return normalizeLeadStatus(l) !== '完了';
         }
         if (currentFilterStatus === 'all') {
           return true;
         }
-        return l.status === currentFilterStatus;
+        return normalizeLeadStatus(l) === currentFilterStatus;
+      });
+
+      filtered.sort((a, b) => {
+        if (a.next_followup_at && b.next_followup_at) return a.next_followup_at.localeCompare(b.next_followup_at);
+        if (a.next_followup_at) return -1;
+        if (b.next_followup_at) return 1;
+        return 0;
       });
 
       if (filtered.length === 0) {
@@ -1292,9 +1299,10 @@
       const todayStr = new Date().toISOString().split('T')[0];
 
       container.innerHTML = filtered.map(l => {
-        const isHot = l.status === '未対応（HOT）';
-        const isHandling = l.status === '対応中';
-        const isFollowupDue = l.next_followup_at && l.next_followup_at <= todayStr && l.status !== '対応停止' && l.status !== '相談決定';
+        const normalizedStatus = normalizeLeadStatus(l);
+        const isHot = normalizedStatus === '未対応';
+        const isHandling = normalizedStatus === '処理中';
+        const isFollowupDue = l.next_followup_at && l.next_followup_at <= todayStr && normalizedStatus !== '完了';
         const phaseBadge = getLeadPhaseBadge(l);
         const leadAssignee = l.assignee_id ? allProfiles.find(u => u.id === l.assignee_id) : null;
 
@@ -1461,13 +1469,13 @@
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
             ${linksHtml}
-            ${lead.status === '相談決定'
+            ${normalizeLeadStatus(lead) === '完了'
               ? `<button onclick="openProjectFromLead()" class="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs font-bold transition touch-target-btn">制作案件を起票 ➔</button>`
               : ''}
           </div>
         </div>
 
-        <details class="flex-shrink-0 py-2 border-b dark:border-slate-800 group" ${lead.status === '未対応（HOT）' ? 'open' : ''}>
+        <details class="flex-shrink-0 py-2 border-b dark:border-slate-800 group" ${normalizeLeadStatus(lead) === '未対応' ? 'open' : ''}>
           <summary class="text-[11px] font-bold text-slate-500 dark:text-slate-400 cursor-pointer select-none">プロフィール・メモ</summary>
           <div class="mt-1.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 p-3 rounded-xl text-xs text-slate-700 dark:text-slate-200 leading-relaxed max-h-40 overflow-y-auto whitespace-pre-wrap">${escapeHtml(lead.vibe_notes || '自己紹介情報が登録されていません。')}</div>
         </details>
@@ -1517,32 +1525,22 @@
       `;
     }
 
-    // 状態プルダウンの選択肢。停止は理由ごとに分ける（stop:理由）
     const LEAD_STATUS_CHOICES = [
-      { value: '未対応（HOT）', label: '未対応' },
-      { value: '対応中', label: '対応中' },
-      { value: '先方返信あり（要対応）', label: '返信あり' },
-      { value: '相談決定', label: '相談決定' },
-      { value: 'stop:直近の相談予定なし', label: '停止（直近の相談予定なし）' },
-      { value: 'stop:追客上限', label: '停止（追客上限）' },
-      { value: 'stop:対象外スキップ', label: '停止（対象外）' }
+      { value: '未対応', label: '未対応' },
+      { value: '処理中', label: '処理中' },
+      { value: '処理済み', label: '処理済み' },
+      { value: '完了', label: '完了' }
     ];
 
     function getLeadStatusChoiceValue(lead) {
-      if (lead.status === '対応停止' || lead.status === '失注・停止') return 'stop:' + (lead.stop_reason || '直近の相談予定なし');
-      if (lead.status === 'ラリー中') return '先方返信あり（要対応）';
-      return lead.status;
+      return normalizeLeadStatus(lead);
     }
 
     function renderLeadStatusOptions(lead) {
-      const current = getLeadStatusChoiceValue(lead);
-      let html = '';
-      // 旧フローの状態（1回目送信済 など）は、そのまま表示だけする
-      if (!LEAD_STATUS_CHOICES.some(c => c.value === current)) {
-        html += `<option value="${escapeHtml(current)}" selected disabled>${escapeHtml(lead.status)}</option>`;
-      }
-      html += LEAD_STATUS_CHOICES.map(c => `<option value="${escapeHtml(c.value)}" ${c.value === current ? 'selected' : ''}>${escapeHtml(c.label)}</option>`).join('');
-      return html;
+      const current = normalizeLeadStatus(lead);
+      return LEAD_STATUS_CHOICES.map(c =>
+        `<option value="${escapeHtml(c.value)}" ${c.value === current ? 'selected' : ''}>${escapeHtml(c.label)}</option>`
+      ).join('');
     }
 
     function renderLeadTimelineHTML(lead) {
@@ -1625,18 +1623,11 @@
 
       if (text) newLogs.push({ type: '記録', text });
       if (isStatusChanged) {
-        const isStop = statusChoice.startsWith('stop:');
-        updateData.status = isStop ? '対応停止' : statusChoice;
-        updateData.stop_reason = isStop ? statusChoice.slice(5) : null;
-        const label = (LEAD_STATUS_CHOICES.find(c => c.value === statusChoice) || {}).label || updateData.status;
+        updateData.status = statusChoice;
+        updateData.stop_reason = null;
+        const label = (LEAD_STATUS_CHOICES.find(c => c.value === statusChoice) || {}).label || statusChoice;
         newLogs.push({ type: '状態変更', text: `状態を「${label}」に変更しました。` });
-        // Drive上のExcel（P列）へ反映（従来と同じ値で書き戻す）
-        excelStatus = {
-          '未対応（HOT）': '未',
-          '対応中': '対応中',
-          '先方返信あり（要対応）': '返信あり',
-          '相談決定': '相談決定'
-        }[updateData.status] || (updateData.stop_reason === '対象外スキップ' ? '見送り' : '対応停止');
+        excelStatus = { '未対応': '未', '処理中': '対応中', '処理済み': '処理済み', '完了': '完了' }[statusChoice] || statusChoice;
       }
       if (isAssigneeChanged) {
         updateData.assignee_id = newAssigneeId;
